@@ -17,20 +17,73 @@ import logging
 ################################
 # File names
 '''
+# 4/17/2026
 olfa_file = '2026-04-17_olfa_mfc'
 air_file = '2026-04-17_air_mfc'
 vac_file = '2026-04-17_vac_mfc'
 olfa_max = 1000
 '''
 
+'''
+# 8/6/2026
 olfa_file = '2026-08-06_olfa_mfc'
 air_file = '2026-08-06_air_mfc'
 vac_file = '2026-08-06_vac_mfc'
 olfa_max = 958
+'''
+
+'''
+# 10/15/2026
+air_file = '2026-10-15_air_mfc_ver1'
+olfa_file = '2026-10-15_olfa_mfc'
+vac_file = '2026-10-15_vac_mfc_ver1'
+olfa_max = 1000
+# 10/22/2026
+olfa_file = '2026-10-22_olfa_mfc'
+'''
+
+'''
+vac_file = '2026-10-15_vac_mfc_ver1'
+# 10/29/2026
+#olfa_file = '2026-10-29_olfa_mfc_test1'
+#olfa_file = '2026-10-29_olfa_mfc_test2'
+olfa_file = '2026-10-29_olfa_mfc_test3'
+air_file = '2026-10-29_air_mfc_test1'
+olfa_max = 1000
+'''
+
+'''
+# 11/12/2026
+olfa_file = '2026-11-12_olfa_mfc_ver1a'
+olfa_file = '2026-11-12_olfa_mfc_ver1b'
+air_file = '2026-11-12_air_mfc_ver1'
+air_file = '2026-11-12_air_mfc_ver2'    # 5000 SCCM flow sensor
+vac_file = '2026-11-12_vac_mfc_ver1'
+olfa_max = 1000
+'''
+
+# 11/19/2026: 5000 SCCM flow sensor
+#olfa_file = '2026-11-19_test1'
+#olfa_file = '2026-11-19_test2'
+#olfa_file = '2026-11-19_test3'
+olfa_file = '2026-11-19_olfa_ver1'
+#olfa_file = '2026-11-19_olfa_ver1_modified'
+olfa_file = '2026-11-19_olfa_ver1_modified2'
+#olfa_file = '2026-11-19_olfa_ver1_modified3'
+vac_file = '2026-11-19_vac_ver1'
+air_file = '2026-11-19_air_ver1'
+olfa_max = 1000
 
 # Value to dilute to
 dilute_to = 970
 dilute_to = 900
+dilute_to = 950
+#dilute_to = 800
+#dilute_to = 900
+#dilute_to = 980
+#dilute_to = 990
+#dilute_to = 987 # trying to find max vac value
+#dilute_to = 995
 ################################
 
 
@@ -40,6 +93,7 @@ file_directory = os.path.join(current_dir,'calibration_tables')
 # For plotting
 ylims_V = [.5, 5.5]
 ylims_int = [102, 1126]
+ylims_int = [200, 400]
 
 # Logger
 logger = logging.getLogger(name='main')
@@ -51,7 +105,12 @@ console_handler.setLevel(logging.DEBUG)
 console_handler.setFormatter(console_handler_formatter)
 logger.addHandler(console_handler)
 
-r2_threshold = 0.9995
+#r2_threshold = 0.9995
+#r2_threshold = 0.9999
+#r2_threshold = 0.99995
+r2_threshold = 0.99997
+#r2_threshold = 0.99999
+
 
 def load_csv(full_filepath):
     '''
@@ -79,7 +138,7 @@ def load_csv(full_filepath):
             for row in csv_reader:
                 mfc_values.append(float(row[0]))           # First column (MFC_value)
                 flowmeter_values.append(float(row[1]))     # Second column (Flowmeter_value)
-    except FileNotFoundError as e:
+    except FileNotFoundError as e:  # TODO this error shows up even if file is found: try running with 2026-10-15_vac file to fix this later
         logger.error(f"ERROR: File does not exist: {e}")
         logger.error(f"\t\t This is not going to work")
 
@@ -97,6 +156,7 @@ def fit_quadratic(mfc_values,flowmeter_values):
 
 def calculate_mfc_quadratic(poly_,olfa_FM_dil_value):
     # Subtract the target value to find where polynomial equals flowmeter_reading
+    # TODO 11/19/2026 error when running 987, r2 = 0.99999
     coefficients = [poly_[0],poly_[1],poly_[2] - olfa_FM_dil_value] # TODO 8/21/26 why... why are we subtracting....plz
 
     # Solve for x (MFC value)
@@ -121,12 +181,18 @@ def calculate_mfc_quadratic(poly_,olfa_FM_dil_value):
 
     return the_solution
 
+import warnings
 # --- R² ---
 def r_squared(y_actual, y_predicted):
-    ss_res = np.sum((y_actual - y_predicted) ** 2)
-    ss_tot = np.sum((y_actual - np.mean(y_actual)) ** 2)
-    return 1 - (ss_res / ss_tot)
-    
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        try:
+            ss_res = np.sum((y_actual - y_predicted) ** 2)
+            ss_tot = np.sum((y_actual - np.mean(y_actual)) ** 2)
+            return 1 - (ss_res / ss_tot)
+        except RuntimeWarning:
+            x=1
+
 def calculate_section(mfc_values,flowmeter_values):
     '''
     Calculate all of the data for a given region
@@ -238,7 +304,21 @@ def fit_piecewise_equations(mfc_values,flowmeter_values):
     }
     olfa_data_list.append(this_section_dict)
     mfc_vals_prev_section = mfc_vals_section
-
+    '''
+    # TEMP 11/20/2026
+    # plot
+    plt.figure(figsize=(12,10))
+    plt.scatter(mfc_values,flowmeter_values,color='black')
+    plt.xlabel('MFC setting (SCCM)')
+    plt.ylabel('Flowmeter Reading')
+    plt.grid(True, alpha=0.3)
+    plt.xlim(-50, 1050)
+    plt.ylim(ylims_int)
+    x_vals = np.linspace(min(mfc_vals_section),max(mfc_vals_section),100)
+    plt.plot(x_vals, poly1d_section(x_vals))
+    plt.tight_layout()
+    '''
+    
     i=i+1    
     # -------------------------------------------------------------
     # --- Loop it
@@ -266,6 +346,12 @@ def fit_piecewise_equations(mfc_values,flowmeter_values):
         }
         olfa_data_list.append(this_section_dict)
         mfc_vals_prev_section = mfc_vals_section
+        '''
+        # TEMP 11/20/2026
+        x_vals = np.linspace(min(mfc_vals_section),max(mfc_vals_section),100)
+        plt.plot(x_vals, poly1d_section(x_vals))
+        '''
+
 
         '''
         if len(coeffs_section) == 3:
@@ -369,6 +455,7 @@ def find_section(data_list, target_value):
                     # It's a float so nothing to worry about
                     pass
 
+            # TODO 11/12/2026 what if there are multiple sections. we need to keep going and not return this yet
             return section, mfc_value
     
     # Nothing matched
@@ -429,12 +516,13 @@ def main():
     
     '''Using these: get the olfa flowmeter value at the number we want to dilute to'''
     olfa_section, olfa_FM_dil_value = find_flow_value_olfa(olfa_equations,dilute_to) # TODO error when i try and run 970
+    logger.info(f"r^2 used: {r2_threshold}")
     logger.info(f"Dilution value: {dilute_to:.2f}")
     logger.info(f"Olfa FM equivalent: {olfa_FM_dil_value:.4f}")
 
     '''Calculate the air MFC value'''
     air_section, air_mfc_value = find_section(air_equations, olfa_FM_dil_value)
-    logger.info(f"Calculated Air MFC setting: {air_mfc_value:.1f}")
+    logger.info(f"Calculated Air MFC setting: {air_mfc_value:.2f}")
 
     '''Calculate the vac MFC value'''
     # vac flowmeter value is olfa function at 1000-setpoint
@@ -445,9 +533,9 @@ def main():
     # equation as a function of (1000-900)
 
     # i guess we can start there
-    olfa_val_to_plug_in = olfa_max - dilute_to
+    olfa_mfc_val_to_plug_in = olfa_max - dilute_to
     # what equation do we use for this
-    olfa_section_vac, vac_fm_value = find_flow_value_olfa(olfa_equations,olfa_val_to_plug_in)
+    olfa_section_vac, vac_fm_value = find_flow_value_olfa(olfa_equations,olfa_mfc_val_to_plug_in)
     vac_section, vac_mfc_value = find_section(vac_equations, vac_fm_value)
     logger.info(f"Calculated Vac MFC setting: {vac_mfc_value:.1f}")
 
@@ -514,6 +602,9 @@ def main():
     # Plot horizontal and vertical lines at the dilution value
     ax1.axhline(y=olfa_FM_dil_value,color='k',label=f'{dilute_to} SCCM = {round(olfa_FM_dil_value,2)} int')
     ax1.axvline(x=dilute_to,color='k')
+    # Put another vertical/horizontal at the negative dilution value
+    ax1.axhline(y=olfa_FM_dil_value,color='k')#,label=f'{round(olfa_FM_dil_value,2)} int')
+    ax1.axvline(x=olfa_mfc_val_to_plug_in,color='k',label=f'{olfa_mfc_val_to_plug_in} SCCM = {round(vac_fm_value,2)}')
 
     ax2.scatter(mfc_vac,flowmeter_vac,color='g')
     ax2.set_xlabel('MFC setting (SCCM)')
@@ -534,6 +625,88 @@ def main():
     ax1.legend(loc='upper left')
     ax2.legend(loc='upper left')
     fig1.tight_layout()
+
+    ###################################################################
+    '''Confirmation testing'''
+    '''
+    baseline = 374.3
+        dilute_to_ = 950
+        output_reading = 375.41
+        dilute_to_ = 800
+        output_reading = 374.94
+        dilute_to_ = 980
+        output_reading = 375.54
+        baseline = 391.525
+    
+        # 11/20/2026
+        baseline = 391.525
+        dilute_to_ = 950
+        output_reading = 392.75 # r2 = 0.9999
+        #output_reading = 392.87 # r2 = 0.99997
+        dilute_to_ = 800
+        output_reading = 392.01 # r2 = 0.9999
+        #output_reading = 392.21 # r2 = 0.9999 (run 10 min later, with door closed)
+        #output_reading = 391.80 # r2 = 0.99997
+        #dilute_to_ = 980
+        #output_reading = 392.72 # r2 = 0.9999
+        #output_reading = 393.12 # r2 = 0.99997
+    
+        baseline = 416.11
+        dilute_to_ = 800
+        output_reading = 416.56
+    
+        baseline = 416.165
+        dilute_to_ = 900
+        output_reading = 417.26
+    
+        baseline = 416.185
+        dilute_to_ = 950
+        output_reading = 417.72
+    
+        baseline = 416.215
+        dilute_to_ = 980
+        output_reading = 417.86
+    
+        # uncorrected values
+        baseline = 416.21
+        dilute_to_ = 800
+        output_reading = 418.42
+    
+        dilute_to_ = 900
+        output_reading = 418.67
+        dilute_to_ = 950
+        output_reading = 418.82
+        dilute_to_ = 980
+        output_reading = 418.9
+    
+    
+        # First: how far are we from the baseline reading
+        dist_from_baseline_int = round(abs(baseline - output_reading),2)
+    
+        # Show me on the olfa plot
+        f = plt.figure(1)
+        f.set_figheight(6)
+        f.set_figwidth(8)
+        ax = plt.gca()
+        ax.axhline(baseline,color='k',label = f'Baseline: {baseline}')
+        ax.axhline(output_reading,color='r',label = f'Reading at {dilute_to_} dilution')
+        ax.set_xlim(975, 1010)
+        #ax.set_ylim(371,377)    # 11/19/2026
+        ax.set_ylim(388,394)    # 11/20/2026
+        ax.legend()
+        f.tight_layout()
+    
+        # What is that in SCCM
+        #dist_from_baseline_sccm = dist_from_baseline_int/.1237
+        dist_from_baseline_sccm = dist_from_baseline_int/.1652
+        print(f"Distance from baseline: {round(dist_from_baseline_sccm,2)} SCCM")
+    
+    
+    
+        x=1
+    '''
+    
+
 
 if __name__ == "__main__":
     main()
