@@ -6,6 +6,20 @@ PyQt5 app for calibrating Honeywell 3000/5000 series flow sensors via Arduino.
 
 ---
 
+## Setup
+- Connect flow sensor, Teensy, and power supply
+
+#### Materials
+
+| | |
+|-|-|
+|Teensy 2.0|
+|Teensy cable|
+|Flow sensor|
+|12V power supply|
+|Perfboard/wires|
+|resistors/capacitors|
+
 ## Usage
 
 1. Plug in Teensy via USB
