@@ -183,7 +183,7 @@ air_section, air_mfc_value = find_section(air_equations, olfa_FM_dil_value)
 
     <details>
 
-    For each section in olfa_data_list (data_list/air_equations):
+    For each section in olfa_data_list (data_list/air_equations):  
     - If the target value (olfa_FM_dil_value) is within the range of this section:
         - If the target value (flowmeter value we want) is an exact match for any of the recorded air MFC flowmeter calibration values:
             - Get the corresponding MFC value
@@ -194,33 +194,51 @@ air_section, air_mfc_value = find_section(air_equations, olfa_FM_dil_value)
                 ```
             - If there are two solutions (because it's a quadratic):
                 - Pick the solution that within the range of this section
+    - If we get through it all and nothing matched:
+        - Raise an error
 
     </details>
 
 ### 3. Calculate the vac MFC value
+We need the function for the olfa MFC at 1000-setpoint  
+y=F0(1000-setpoint)  
+<br>
+
+Get the value of 1000-setpoint
+```python
+olfa_val_to_plug_in = olfa_max - dilute_to
+```
+<!--Find the vacuum flowmeter value at the number we want to dilute to-->
+<!--Get the flowmeter value for the main olfa MFC at 1000-setpoint-->
+<br>
+
+Find the section (for the olfa) where this flowmeter value occurs  
+Solve the quadratic for that section to get the flowmeter value
+```python
+olfa_section, vac_fm_value = find_flow_value_olfa(olfa_equations,olfa_val_to_plug_in)
+```
+<br>
+
+Find the section (for the vac) where this flowmeter value occurs  
+Solve the quadratic for that section to get the MFC value
+```python
+vac_section, vac_mfc_value = find_section(vac_equations, vac_fm_value)
+```
+
+<!--
+flowmeter value we want is:  
+y = F0(1000-setpoint)  
+get the flowmeter value at  
+but we can't do this because it's a different function for every setpoint  
+unless we do... 1000-setpoint and then use the function for that???? idfk  
 
 
-
-flowmeter value we want is:
-y = F0(1000-setpoint)
-get the flowmeter value at 
-but we can't do this because it's a different function for every setpoint
-unless we do... 1000-setpoint and then use the function for that???? idfk
-
-
-Find the flowmeter value we need for this
-Get the olfa flowmeter value reading at (1000-dilute_to)
+Find the flowmeter value we need for this  
+Get the olfa flowmeter value reading at (1000-dilute_to)  
 
 
 
 olfa_val_to_plug_in = olfa_max - dilute_to
-
-Find the vacuum flowmeter value at the number we want to dilute to
-
-
-```python
-olfa_section, vac_fm_value = find_flow_value_olfa(olfa_equations,olfa_val_to_plug_in)
-```
 
 Calculate the vac MFC value
 - Find the section where this flowmeter value occurs
@@ -230,7 +248,7 @@ Calculate the vac MFC value
 vac_section, vac_mfc_value = find_section(vac_equations, vac_fm_value)
 ```
 
-
+-->
 
 
 <!--
