@@ -1,5 +1,5 @@
 '''
-dilutor_calibration.py
+dilutor_calibration_app.py
 
 Loads calibration tables for each MFC (main olfa, air, vacuum) and fits linear model to each.
 For the desired dilution value, calculates setpoint for air and vacuum MFCs (to match main olfa MFC).
@@ -38,9 +38,8 @@ console_handler.setLevel(logging.DEBUG)
 console_handler.setFormatter(console_handler_formatter)
 logger.addHandler(console_handler)
 
-r2_threshold = 0.99997
-
-
+################################
+# Defaults
 default_olfa_file = '2026-11-19_olfa_ver1_modified3'
 default_air_file = '2026-11-19_air_ver1'
 default_vac_file = '2026-11-19_vac_ver1'
@@ -241,6 +240,9 @@ class dilutor_calibration_app(QWidget):
         """Load calibration file and show its name in the matching lineedit"""
 
         mfc_values,flowmeter_values = load_csv(file_selected)
+        if not mfc_values:
+            logger.warning('no valid file here')
+            # TODO 12/4/2026 figure something out
         self.calibration_data[file_type]['mfc_values'] = mfc_values
         self.calibration_data[file_type]['flowmeter_values'] = flowmeter_values
 
