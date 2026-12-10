@@ -84,6 +84,7 @@ dilute_to = 950
 #dilute_to = 990
 #dilute_to = 987 # trying to find max vac value
 #dilute_to = 995
+dilute_to = 870
 ################################
 
 
@@ -96,7 +97,7 @@ ylims_int = [102, 1126]
 ylims_int = [200, 400]
 
 # Logger
-logger = logging.getLogger(name='main')
+logger = logging.getLogger(name='dilutor calibration')
 logger.setLevel(logging.DEBUG)
 logger.propagate = False    # removes duplicate log messages
 console_handler_formatter = logging.Formatter('%(asctime)s : %(levelname)s: %(message)s',datefmt='%H:%M:%S')
@@ -143,16 +144,6 @@ def load_csv(full_filepath):
         logger.error(f"\t\t This is not going to work")
 
     return mfc_values,flowmeter_values
-
-def fit_quadratic(mfc_values,flowmeter_values):
-    '''
-    Give it the lists of mfc_values and flowmeter_values, Fits quadratic to it
-    '''
-
-    poly2 = np.polyfit(mfc_values, flowmeter_values, 2)  # 2nd degree (quadratic) (poly2 is an array)    
-    fit2 = np.poly1d(poly2)     # Create polynomial functions from the coefficients (these are polynomial class)
-    
-    return fit2,poly2           # array, polynomial class    
 
 def calculate_mfc_quadratic(poly_,olfa_FM_dil_value):
     # Subtract the target value to find where polynomial equals flowmeter_reading
@@ -460,7 +451,7 @@ def find_section(data_list, target_value):
     
     # Nothing matched
     all_flow = np.concatenate([s["flowmeter_values"] for s in data_list])
-    raise ValueError(
+    raise ValueError( # TODO 12/4/2026 resolve this
         f"Flowmeter value {target_value} is outside the calibrated range "
         f"[{all_flow.min():.1f}, {all_flow.max():.1f}]. "
         f"Check units/columns in the CSV or change dilute_to value."
