@@ -74,9 +74,12 @@ class dilutor_calibration_app(QWidget):
         file_path_air = file_path_air + '.csv'
         file_path_vac = os.path.join(file_directory,default_vac_file)
         file_path_vac = file_path_vac + '.csv'
-        self.load_calibration_table(file_path_olfa,'olfa')
-        self.load_calibration_table(file_path_air,'air')
-        self.load_calibration_table(file_path_vac,'vac')
+        mfc_values, flowmeter_values = load_csv(file_path_olfa)
+        self.save_data('olfa',mfc_values,flowmeter_values)
+        mfc_values, flowmeter_values = load_csv(file_path_air)
+        self.save_data('air',mfc_values,flowmeter_values)
+        mfc_values, flowmeter_values = load_csv(file_path_vac)
+        self.save_data('vac',mfc_values,flowmeter_values)
 
         '''Check if values are V or int (for plotting)'''
         if max(self.calibration_data['olfa']['mfc_values']) > 100: self.ylims = ylims_int
@@ -234,23 +237,19 @@ class dilutor_calibration_app(QWidget):
         if dlg.exec_():
             file_selected = dlg.selectedFiles()[0]
             logger.debug(f"User has selected {file_type} file: {file_selected}")
-            self.load_calibration_table(file_selected,file_type)
+            # Load the data
+            mfc_values, flowmeter_values = load_csv(file_selected)
+            # Save the data
+            self.save_data(file_type,mfc_values,flowmeter_values)
+            self.file_paths[file_type] = file_selected
+            # Update the widget
+            widget = self.file_widgets[file_type]
+            widget.setText(os.path.basename(file_selected))
+            widget.setToolTip(file_selected)            
     
-    def load_calibration_table(self, file_selected, file_type):
-        """Load calibration file and show its name in the matching lineedit"""
-
-        mfc_values,flowmeter_values = load_csv(file_selected)
-        if not mfc_values:
-            logger.warning('no valid file here')
-            # TODO 12/4/2026 figure something out
+    def save_data(self,file_type,mfc_values,flowmeter_values):
         self.calibration_data[file_type]['mfc_values'] = mfc_values
         self.calibration_data[file_type]['flowmeter_values'] = flowmeter_values
-
-        widget = self.file_widgets[file_type]
-        widget.setText(os.path.basename(file_selected))
-        widget.setToolTip(file_selected)
-
-        self.file_paths[file_type] = file_selected
 
     
     # PROCESS DATA
