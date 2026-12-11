@@ -366,6 +366,9 @@ def find_flow_value_olfa(olfa_data_list, target_value):
         equivalent flowmeter value
     '''
 
+    section = None
+    flow_value = None
+
     for section in olfa_data_list:
         mfc_vals = section["mfc_values"]
         min_val = np.min(mfc_vals)
@@ -386,12 +389,13 @@ def find_flow_value_olfa(olfa_data_list, target_value):
             return section, flow_value
     
     # Nothing matched
-    all_flow = np.concatenate([s["flowmeter_values"] for s in olfa_data_list])
-    raise ValueError(
-        f"Flowmeter value {target_value} is outside the calibrated range "
-        f"[{all_flow.min():.1f}, {all_flow.max():.1f}]. "
-        f"Check units/columns in the CSV or change dilute_to value."
-    )
+    if section is None or flow_value is None:
+        all_flow = np.concatenate([s["flowmeter_values"] for s in olfa_data_list])
+        logger.error(
+            f"Flowmeter value {target_value} is outside the calibrated range "
+            f"[{all_flow.min():.1f}, {all_flow.max():.1f}]. "
+            f"Check units/columns in the CSV or change dilute_to value."
+        )
 
 def find_section(data_list, target_value):
     '''
@@ -404,6 +408,10 @@ def find_section(data_list, target_value):
         equivalent MFC value
     
     '''
+
+    section = None
+    mfc_value = None
+
     # Check each section to find where this flowmeter value is
     for section in data_list:
         flow_vals = section["flowmeter_values"]
@@ -448,15 +456,16 @@ def find_section(data_list, target_value):
             # TODO 11/12/2026 what if there are multiple sections. we need to keep going and not return this yet
             return section, mfc_value
     
-    # Nothing matched
-    all_flow = np.concatenate([s["flowmeter_values"] for s in data_list])
-    # TODO 12/4/2026 resolve this
-    logger.error(
-        f"Flowmeter value {target_value} is outside the calibrated range "
-        f"[{all_flow.min():.1f}, {all_flow.max():.1f}]. "
-        f"Check units/columns in the CSV or change dilute_to value."
+    # Nothing matched    
+    if section is None or mfc_value is None:
+        # TODO 12/4/2026 resolve this
+        all_flow = np.concatenate([s["flowmeter_values"] for s in data_list])
+        logger.error(
+            f"Flowmeter value {target_value} is outside the calibrated range "
+            f"[{all_flow.min():.1f}, {all_flow.max():.1f}]. "
+            f"Check units/columns in the CSV or change dilute_to value."
         )
-
+    
 def plot_data_with_equations(mfc_values, flowmeter_values, olfa_data_list, title, ylims):
 
     # --- Plot for debugging
