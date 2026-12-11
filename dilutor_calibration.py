@@ -98,11 +98,11 @@ ylims_int = [200, 400]
 
 # Logger
 logger = logging.getLogger(name='dilutor calibration')
-logger.setLevel(logging.DEBUG)
+logger.setLevel(logging.INFO)
 logger.propagate = False    # removes duplicate log messages
 console_handler_formatter = logging.Formatter('%(asctime)s : %(levelname)s: %(message)s',datefmt='%H:%M:%S')
 console_handler = logging.StreamHandler()
-console_handler.setLevel(logging.DEBUG)
+console_handler.setLevel(logging.INFO)
 console_handler.setFormatter(console_handler_formatter)
 logger.addHandler(console_handler)
 
@@ -343,7 +343,6 @@ def fit_piecewise_equations(mfc_values,flowmeter_values):
         plt.plot(x_vals, poly1d_section(x_vals))
         '''
 
-
         '''
         if len(coeffs_section) == 3:
             logger.debug(f"\t V = {coeffs_section[0]:.6f} * SCCM² + {coeffs_section[1]:.6f} * SCCM + {coeffs_section[2]:.6f}")
@@ -451,11 +450,12 @@ def find_section(data_list, target_value):
     
     # Nothing matched
     all_flow = np.concatenate([s["flowmeter_values"] for s in data_list])
-    raise ValueError( # TODO 12/4/2026 resolve this
+    # TODO 12/4/2026 resolve this
+    logger.error(
         f"Flowmeter value {target_value} is outside the calibrated range "
         f"[{all_flow.min():.1f}, {all_flow.max():.1f}]. "
         f"Check units/columns in the CSV or change dilute_to value."
-    )
+        )
 
 def plot_data_with_equations(mfc_values, flowmeter_values, olfa_data_list, title, ylims):
 
